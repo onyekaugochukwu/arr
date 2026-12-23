@@ -1,0 +1,45 @@
+{
+  "name": "arr",
+  "version": "1.0.0",
+  "description": "R and data science in your browser: notebooks, scripts, Shiny apps and a terminal. Zero install, works offline.",
+  "scripts": {
+    "fetch-packages": "node scripts/fetch-packages.mjs",
+    "dev": "vite",
+    "build": "vite build && node scripts/after-build.mjs",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "node scripts/test.mjs",
+    "icons": "node scripts/make-icons.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onyekaugochukwu/arr.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/onyekaugochukwu/arr/issues"
+  },
+  "homepage": "https://github.com/onyekaugochukwu/arr#readme",
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "puppeteer-core": "^25.19.0",
+    "svelte": "^5.59.2",
+    "svelte-check": "^4.7.8",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "dompurify": "^3.5.0",
+    "marked": "^18.3.0",
+    "monaco-editor": "^0.58.0",
+    "vega": "^6.4.3",
+    "vega-embed": "^8.0.0",
+    "vega-lite": "^6.5.0",
+    "webr": "^0.6.1"
+  },
+  "type": "module",
+  "private": true
+}

@@ -1,0 +1,69 @@
+name: Build and deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The CRAN packages (about 200 MB) are kept between builds; the list lives in the script.
+      - name: Reuse downloaded R packages
+        uses: actions/cache@v4
+        with:
+          path: vendor/repo
+          key: r-packages-${{ hashFiles('scripts/fetch-packages.mjs', 'package-lock.json') }}
+      - name: Download the R packages that ship with arr (tidyverse, shiny…)
+        run: npm run fetch-packages
+      - name: Make sure the data-science packages were downloaded
+        run: |
+          node -e "
+            const m = require('./vendor/repo/manifest.json');
+            const need = ['dplyr', 'ggplot2', 'tidyr', 'readr', 'purrr', 'stringr', 'shiny', 'DT', 'plotly', 'caret', 'lme4', 'styler'];
+            const missing = need.filter((n) => !m.packages.includes(n));
+            if (missing.length) { console.error('Missing packages:', missing.join(', ')); process.exit(1); }
+            console.log(m.packages.length + ' packages present');
+          "
+      - run: npm run check
+      - run: npm run build
+      - name: Run end-to-end tests in Chrome (console, notebooks, tidyverse, Shiny, offline)
+        run: npm test
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: Upload test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-screenshots
+          path: test-output/*.png
+          if-no-files-found: ignore
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
