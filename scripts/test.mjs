@@ -222,6 +222,33 @@ try {
     await p.screenshot({ path: 'test-output/shiny.png' });
   } else console.log('\n(Package and Shiny tests skipped: run npm run fetch-packages first.)');
 
+  console.log('\nRunner mode (PairPal in Accord)');
+  {
+    // A page on another address embeds arr as a runner, as Accord does.
+    const parentServer = createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.end(`<!doctype html><iframe id=f src="${url}?pair=runner"></iframe><script>
+        window.msgs = []; addEventListener('message', (e) => e.data?.pp === 1 && msgs.push(e.data));
+        window.send = (m) => document.getElementById('f').contentWindow.postMessage({ pp: 1, ...m }, '*');
+      </script>`);
+    });
+    await new Promise((r) => parentServer.listen(0, '127.0.0.1', r));
+    const host = await browser.newPage();
+    await host.goto(`http://127.0.0.1:${parentServer.address().port}/`);
+    const ready = await waitFor(async () => {
+      await host.evaluate(() => send({ type: 'hello' }));
+      return host.evaluate(() => msgs.find((m) => m.type === 'ready'));
+    }, 120000);
+    check('the runner says hello with its R version', ready?.lang === 'r' && /^R 4/.test(ready.version), JSON.stringify(ready));
+    await host.evaluate(() => send({ type: 'run', id: 'a', code: 'x <- c(4, 8)\nmean(x)' }));
+    await host.evaluate(() => send({ type: 'run', id: 'b', code: 'mean(xx)' }));
+    const outs = await waitFor(() => host.evaluate(() => (msgs.some((m) => m.type === 'done' && m.id === 'b') ? msgs : null)), 60000);
+    check('code sent to the runner runs and its output comes back', outs?.some((m) => m.id === 'a' && m.type === 'display' && m.data['text/plain'] === '[1] 6'), JSON.stringify(outs).slice(0, 400));
+    check('errors come back with their hint', outs?.some((m) => m.id === 'b' && m.type === 'display' && /Did you mean `x`/.test(m.data['text/markdown'] ?? '')));
+    await host.close();
+    parentServer.close();
+  }
+
   check('no errors on the page', !errors.length, errors.join('\n'));
 } catch (e) {
   check('tests ran to the end', false, e?.stack ?? e);

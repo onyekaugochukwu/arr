@@ -17,6 +17,10 @@ R for data science in the browser, with an editor that feels like RStudio and VS
 
 R runs on [webR](https://docs.r-wasm.org/webr/) (R 4.6 compiled to WebAssembly), in a background worker so the page stays responsive.
 
+## Runner mode (PairPal)
+
+Opened as `…/arr/?pair=runner` inside another page, arr shows no window. It runs R code that the page sends with `postMessage` and sends every output back: printed text, data frames as tables, plots as pictures, errors with their hints, and `done` when it has finished. [Accord](https://github.com/onyekaugochukwu/accord)'s PairPal uses this mode to run a shared R session in the host's browser. pycode and dbify use the same messages; `src/pair/runner.ts` describes them. Runner files go in `/workspace/pair`, apart from the student's own files.
+
 ## Ways to open it
 
 Open the GitHub Pages site in Chrome or Edge (other modern browsers should work too, but the tests run in Chrome). To install it as an app (Chrome or Edge), click the install icon in the address bar. arr then opens from the Start menu or desktop and works offline. The first visit downloads R (about 45 MB). Each package downloads the first time it's used, and then stays available offline. **Settings & help → Save all bundled packages for offline use** saves every bundled package for offline use up front.

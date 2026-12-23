@@ -509,9 +509,10 @@ export class REngine {
 
   /** Throws R away and starts a fresh one. Saved files are kept. */
   async restart() {
-    await this.syncNow().catch(() => {});
+    // Save files first, unless R is busy (then saving would wait for the command being stopped).
+    if (!this.current && !this.queue.length) await this.syncNow().catch(() => {});
     const job = this.current;
-    this.queue.length = 0;
+    const queued = this.queue.splice(0);
     this.current = null;
     try {
       this.webR.close();
@@ -519,11 +520,14 @@ export class REngine {
       /* already gone */
     }
     job?.resolve({ prompt: 'top', marks: {} });
+    for (const q of queued) q.resolve({ prompt: 'top', marks: {} });
     this.pages.clear();
     this.shiny.reset();
     this.start();
     for (const l of this.listeners) l({ event: 'busy', data: { target: '*', busy: false } });
     await this.ready;
+    this.next(); // lets helper calls that were waiting for the stopped command go ahead
+    await this.syncNow().catch(() => {});
   }
 
   /* ---------------- packages ---------------- */

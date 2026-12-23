@@ -18,12 +18,18 @@ navigation.open = (path, line, column) => {
   app.open(path);
   setTimeout(() => revealers.get(path)?.(line, column), 300);
 };
-mount(App, { target: document.getElementById('app')! });
-app.start();
+const runnerMode = new URLSearchParams(location.search).get('pair') === 'runner';
+if (runnerMode) {
+  // PairPal (Accord) embeds arr to run code in the host's browser: no window, no samples.
+  void import('./pair/runner');
+} else {
+  mount(App, { target: document.getElementById('app')! });
+  app.start();
+}
 
 // The service worker makes arr work offline and marks the page cross-origin isolated,
 // which lets webR share memory with the page (faster, and readline() works everywhere).
-if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !import.meta.env.DEV) {
+if (!runnerMode && 'serviceWorker' in navigator && location.protocol.startsWith('http') && !import.meta.env.DEV) {
   let switching = false;
   navigator.serviceWorker.addEventListener('controllerchange', async () => {
     if (!switching) return;
